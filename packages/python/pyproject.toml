@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nutriscan"
+version = "0.1.0"
+description = "Python client for the NutriScan food recognition and nutrition API: meal photo, nutrition label or text to calories, macros and NutriScore."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "NutriScan", email = "support@nutriscan.app" }]
+keywords = ["nutrition api", "food recognition", "calorie api", "nutrition label ocr", "food logging", "macros", "nutriscore"]
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://nutriscan.app/api/"
+Documentation = "https://nutriscan.app/api/docs/"
+Repository = "https://github.com/NutriScan-App/food-recognition-nutrition-api"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nutriscan"]
+
+[tool.hatch.build.targets.sdist]
+include = ["nutriscan", "tests", "README.md"]

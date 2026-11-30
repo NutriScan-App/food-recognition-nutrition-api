@@ -1,0 +1,803 @@
+openapi: 3.1.0
+info:
+  title: NutriScan API
+  version: 1.0.0
+  description: >-
+    The NutriScan API returns calories, macros, 13 micronutrients and a NutriScore grade
+    for a meal photo, a photo of a pack's nutrition label or a text description.
+    A test key returns one fixed sample result and uses no credits; a live key runs a real
+    scan and spends prepaid credits. Results are estimates for food logging, not medical advice.
+  termsOfService: https://nutriscan.app/terms-of-use
+  contact:
+    name: NutriScan support
+    email: support@nutriscan.app
+    url: https://nutriscan.app/api/
+  license:
+    name: MIT (this specification)
+    identifier: MIT
+externalDocs:
+  description: NutriScan API docs
+  url: https://nutriscan.app/api/docs/
+servers:
+  - url: https://platform-api.nutriscan.app
+security:
+  - bearerAuth: []
+tags:
+  - name: Scans
+    description: Create a scan and fetch a past one.
+    externalDocs:
+      url: https://nutriscan.app/api/docs/scans
+  - name: Usage
+    description: Credit numbers for the account.
+    externalDocs:
+      url: https://nutriscan.app/api/docs/limits#checking-your-credits
+
+paths:
+  /v1/scans:
+    post:
+      tags: [Scans]
+      operationId: createScan
+      summary: Create a scan
+      description: >-
+        Runs one scan and returns the result in the same response. A scan can take up to
+        95 seconds, so set the HTTP client timeout to at least 100 seconds. With
+        `"stream": true` the response is `text/event-stream` instead.
+      externalDocs:
+        url: https://nutriscan.app/api/docs/scans
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+            examples:
+              meal:
+                summary: Meal photo by URL
+                value:
+                  type: meal
+                  image_url: https://nutriscan.app/images/api/grilled-chicken-grain-plate.webp
+                  language: en
+                  context:
+                    meal_time: lunch
+                    cooking_method: [grilled]
+              label:
+                summary: Pack label photo as base64
+                value:
+                  type: label
+                  image_base64: /9j/4AAQSkZJRgABAQ...
+                  language: fr
+              text:
+                summary: Text description
+                value:
+                  type: text
+                  text: 200 g low-fat quark with a handful of blueberries
+                  language: en
+              stream:
+                summary: Meal photo with streamed progress
+                value:
+                  type: meal
+                  image_url: https://nutriscan.app/images/api/grilled-chicken-grain-plate.webp
+                  stream: true
+      responses:
+        '200':
+          description: >-
+            The finished scan. With a test key this is always the fixed sample below, with
+            `test_mode: true` and `credits_used: 0`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
+              examples:
+                testKey:
+                  summary: Real response to a test key
+                  value:
+                    {
+                      "id": "scn_SzAxwr3Bm1JFu7TmtTGY6p6v",
+                      "status": "succeeded",
+                      "engine_version": "2026.11.0",
+                      "language": "en",
+                      "meal": {
+                        "name": "Grilled chicken with rice and salad",
+                        "nutri_score": "B",
+                        "nutri_score_reason": "Lean protein and vegetables balance the rice; moderate sodium from the marinade.",
+                        "totals": {
+                          "calories": 515.0,
+                          "protein_g": 51.9,
+                          "carbs_g": 47.7,
+                          "fat_g": 11.1,
+                          "fiber_g": 2.2,
+                          "sugar_g": 1.6,
+                          "saturated_fat_g": 2.3,
+                          "trans_fat_g": 0.0,
+                          "micros": {
+                            "sodium_mg": 457.0,
+                            "potassium_mg": 645.0,
+                            "calcium_mg": 69.0,
+                            "iron_mg": 4.2,
+                            "magnesium_mg": 75.0,
+                            "zinc_mg": 2.5,
+                            "vitamin_c_mg": 14.0,
+                            "vitamin_e_mg": 1.6,
+                            "vitamin_a_mcg": 204.0,
+                            "vitamin_d_mcg": 0.2,
+                            "vitamin_k_mcg": 85.4,
+                            "vitamin_b12_mcg": 0.5,
+                            "omega_3_mg": 100.0
+                          }
+                        }
+                      },
+                      "items": [
+                        {
+                          "name": "Grilled chicken breast",
+                          "portion": {
+                            "value": 150,
+                            "unit": "g",
+                            "display": "150 g"
+                          },
+                          "grams": 150.0,
+                          "calories": 248.0,
+                          "protein_g": 46.5,
+                          "carbs_g": 0.0,
+                          "fat_g": 5.4,
+                          "fiber_g": 0.0,
+                          "sugar_g": 0.0,
+                          "saturated_fat_g": 1.5,
+                          "trans_fat_g": 0.0,
+                          "micros": {
+                            "sodium_mg": 410.0,
+                            "potassium_mg": 380.0,
+                            "calcium_mg": 23.0,
+                            "iron_mg": 1.5,
+                            "magnesium_mg": 44.0,
+                            "zinc_mg": 1.5,
+                            "vitamin_c_mg": 0.0,
+                            "vitamin_e_mg": 0.4,
+                            "vitamin_a_mcg": 14.0,
+                            "vitamin_d_mcg": 0.2,
+                            "vitamin_k_mcg": 0.4,
+                            "vitamin_b12_mcg": 0.5,
+                            "omega_3_mg": 60.0
+                          },
+                          "source": "food_db"
+                        },
+                        {
+                          "name": "Steamed white rice",
+                          "portion": {
+                            "value": 1,
+                            "unit": "cup",
+                            "display": "1 cup (158 g)"
+                          },
+                          "grams": 158.0,
+                          "calories": 205.0,
+                          "protein_g": 4.3,
+                          "carbs_g": 44.5,
+                          "fat_g": 0.4,
+                          "fiber_g": 0.6,
+                          "sugar_g": 0.1,
+                          "saturated_fat_g": 0.1,
+                          "trans_fat_g": 0.0,
+                          "micros": {
+                            "sodium_mg": 2.0,
+                            "potassium_mg": 55.0,
+                            "calcium_mg": 16.0,
+                            "iron_mg": 1.9,
+                            "magnesium_mg": 19.0,
+                            "zinc_mg": 0.8,
+                            "vitamin_c_mg": 0.0,
+                            "vitamin_e_mg": 0.1,
+                            "vitamin_a_mcg": 0.0,
+                            "vitamin_d_mcg": 0.0,
+                            "vitamin_k_mcg": 0.0,
+                            "vitamin_b12_mcg": 0.0,
+                            "omega_3_mg": 0.0
+                          },
+                          "source": "food_db"
+                        },
+                        {
+                          "name": "Green salad with olive oil",
+                          "portion": {
+                            "value": 80,
+                            "unit": "g",
+                            "display": "80 g"
+                          },
+                          "grams": 80.0,
+                          "calories": 62.0,
+                          "protein_g": 1.1,
+                          "carbs_g": 3.2,
+                          "fat_g": 5.3,
+                          "fiber_g": 1.6,
+                          "sugar_g": 1.5,
+                          "saturated_fat_g": 0.7,
+                          "trans_fat_g": 0.0,
+                          "micros": {
+                            "sodium_mg": 45.0,
+                            "potassium_mg": 210.0,
+                            "calcium_mg": 30.0,
+                            "iron_mg": 0.8,
+                            "magnesium_mg": 12.0,
+                            "zinc_mg": 0.2,
+                            "vitamin_c_mg": 14.0,
+                            "vitamin_e_mg": 1.1,
+                            "vitamin_a_mcg": 190.0,
+                            "vitamin_d_mcg": 0.0,
+                            "vitamin_k_mcg": 85.0,
+                            "vitamin_b12_mcg": 0.0,
+                            "omega_3_mg": 40.0
+                          },
+                          "source": "web"
+                        }
+                      ],
+                      "test_mode": true,
+                      "credits_used": 0
+                    }
+            text/event-stream:
+              schema:
+                type: string
+                description: >-
+                  Sent when the request has `"stream": true` and the scan has started. Each
+                  event is an `event:` line and a `data:` line holding JSON, followed by a
+                  blank line. `scan.started` comes at once with `id`, `status: processing`
+                  and `engine_version`. `items.detected` follows after about 10 to 15 seconds
+                  with `id`, `dish_name` and `items` (each `name` and `portion` as text); it is
+                  a first look and the final result can rename, add or drop items.
+                  `scan.completed` carries the full ScanResult. `error` replaces
+                  `scan.completed` when the scan fails after it started, with data
+                  `{"status": 422 or 500, "error": {"code", "message"}}`. A `: ping` comment
+                  line comes every 15 seconds and should be ignored. A streamed scan can run
+                  up to 140 seconds. Errors found before the scan starts come back as plain
+                  JSON with their status code. A test key or an Idempotency-Key replay sends
+                  `scan.started` and `scan.completed` at once.
+              example: |
+                event: scan.started
+                data: {"id":"scn_8Kd2...","status":"processing","engine_version":"2026.11.0"}
+
+                event: items.detected
+                data: {"id":"scn_8Kd2...","dish_name":"Tofu salad bowl","items":[{"name":"Tofu","portion":"100 g"}]}
+
+                : ping
+
+                event: scan.completed
+                data: {"id":"scn_8Kd2...","status":"succeeded", ...}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/InsufficientCredits'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '422':
+          $ref: '#/components/responses/NoFoodDetected'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ScanFailed'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/scans/{id}:
+    get:
+      tags: [Scans]
+      operationId: getScan
+      summary: Fetch a past scan
+      description: >-
+        Returns a scan made with your account, in the same JSON as the original response.
+        Use it when a streamed connection drops after `scan.started`: the scan still
+        finishes and this call returns it. A scan that has not succeeded returns its status
+        and error code instead. Free.
+      externalDocs:
+        url: https://nutriscan.app/api/docs/scans#fetch-a-past-scan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The scan id, starting with `scn_`.
+          schema:
+            type: string
+            pattern: '^scn_'
+          example: scn_SzAxwr3Bm1JFu7TmtTGY6p6v
+      responses:
+        '200':
+          description: The scan.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ScanResult'
+                  - $ref: '#/components/schemas/ScanState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ScanFailed'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/usage:
+    get:
+      tags: [Usage]
+      operationId: getUsage
+      summary: Check credits
+      description: Returns the account's credit numbers. Free.
+      externalDocs:
+        url: https://nutriscan.app/api/docs/limits#checking-your-credits
+      responses:
+        '200':
+          description: Credit numbers for the account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usage'
+              example:
+                credits_left: 49000
+                credits_balance: 49000
+                credits_held: 0
+                credits_purchased: 49000
+                credits_used: 0
+                scans_charged: 0
+                can_scan: true
+                min_credits_to_scan: 20
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/ScanFailed'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: >-
+        `Authorization: Bearer <key>`. Test keys start with `ns_test_` and live keys with
+        `ns_live_`. Create keys at https://platform.nutriscan.app.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        A value you generate per scan, such as a UUID. The same key with the same body
+        returns the first result and uses credits once. If the first try failed (402 or
+        500), the same key runs a fresh scan. The same key with a different body returns
+        `409 idempotency_conflict`; with the other key mode (test or live),
+        `409 idempotency_mode_conflict`; while the first request still runs,
+        `409 idempotency_in_progress`. Only the first 200 characters are used.
+      schema:
+        type: string
+      example: 7b1c5e0a-order-4411
+
+  headers:
+    RetryAfter:
+      description: Seconds to wait before a retry. 60 for `rate_limited`.
+      schema:
+        type: integer
+
+  schemas:
+    ScanRequest:
+      type: object
+      description: >-
+        Send `image_base64` or `image_url` (not both) with `type` `meal` or `label`, and
+        `text` with `type` `text`. Unknown top-level keys are rejected with
+        `400 invalid_request`.
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum: [meal, label, text]
+          default: meal
+          description: >-
+            `meal` for a photo of food, `label` for a photo of a pack's nutrition table,
+            `text` for a description.
+        image_base64:
+          type: string
+          contentEncoding: base64
+          description: >-
+            The image file, base64 encoded. JPEG, PNG or WebP, up to 10 MB and 50 megapixels
+            (PNG and WebP: 24). The whole request body may be up to 14.5 MB.
+        image_url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: >-
+            A public `https` URL. Fetched once, with no redirects and a 5 second timeout.
+        text:
+          type: string
+          maxLength: 2000
+          description: The meal or food with amounts. Only with `type` `text`.
+        language:
+          type: string
+          maxLength: 8
+          default: en
+          description: >-
+            Language of the names and the NutriScore reason: `en`, `de`, `fr`, `es`, `it`,
+            `pt`, `nl`, `pl`, `ru`, `tr`, `hi`, `ar`. Only the first two letters are read,
+            and an unsupported value falls back to `en`.
+          examples: [en, de, fr]
+        context:
+          $ref: '#/components/schemas/ScanContext'
+        stream:
+          type: boolean
+          default: false
+          description: '`true` returns `text/event-stream` with progress events.'
+
+    ScanContext:
+      type: object
+      description: >-
+        Optional free-text hints. Leave out what you do not know. Unknown keys inside
+        `context` are ignored.
+      additionalProperties: true
+      properties:
+        meal_time:
+          type: [string, 'null']
+          maxLength: 32
+          description: When the meal is eaten, for example `lunch`.
+        food_type:
+          type: [string, 'null']
+          maxLength: 48
+          description: The kind of food. `packaged-food` makes a photo scan run as a label scan.
+        cooking_method:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+          description: Cooking methods, for example `["grilled"]`.
+        oil_quantity:
+          type: [string, 'null']
+          maxLength: 32
+          description: How much oil went into the dish.
+        consumed_quantity:
+          type: [string, 'null']
+          maxLength: 64
+          description: How much of the food was eaten, for example `half`.
+        location:
+          type: [string, 'null']
+          maxLength: 200
+          description: Where the meal is from.
+        goal:
+          type: [string, 'null']
+          maxLength: 64
+          description: The user's goal.
+        food_preferences:
+          type: [string, 'null']
+          maxLength: 200
+          description: The user's food preferences.
+
+    ScanResult:
+      type: object
+      description: The same JSON for every input. Units are part of the field names.
+      required: [id, status, engine_version, language, meal, items, credits_used]
+      properties:
+        id:
+          type: string
+          pattern: '^scn_'
+          description: The scan id. Use it with `GET /v1/scans/{id}`.
+        status:
+          type: string
+          const: succeeded
+        engine_version:
+          type: string
+          description: The scan engine that produced the result, for example `2026.11.0`.
+        language:
+          type: string
+          description: The language of names and the reason.
+        meal:
+          $ref: '#/components/schemas/Meal'
+        items:
+          type: array
+          description: One entry per food item.
+          items:
+            $ref: '#/components/schemas/Item'
+        credits_used:
+          type: integer
+          minimum: 0
+          description: What this scan cost. `0` with a test key.
+        usage:
+          type: object
+          description: Live results only. Your balance after this scan.
+          required: [credits_left]
+          properties:
+            credits_left:
+              type: integer
+              minimum: 0
+        test_mode:
+          type: boolean
+          description: '`true` when the result came from a test key. Absent on live results.'
+
+    ScanState:
+      type: object
+      description: >-
+        Returned by `GET /v1/scans/{id}` for a scan that has not succeeded: still running,
+        failed, or no food found.
+      required: [id, status, engine_version, error]
+      properties:
+        id:
+          type: string
+          pattern: '^scn_'
+        status:
+          type: string
+          enum: [processing, failed, no_food]
+        engine_version:
+          type: string
+        error:
+          description: The error code of a failed scan, `null` while it runs.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  examples: [scan_failed, no_food_detected, insufficient_credits]
+
+    Meal:
+      type: object
+      required: [name, nutri_score, nutri_score_reason, totals]
+      properties:
+        name:
+          type: string
+          description: The dish as a person would name it, in the requested language.
+        nutri_score:
+          type: string
+          enum: [A, B, C, D, E]
+          description: A grade from `A` (most favorable) to `E`.
+        nutri_score_reason:
+          type: string
+          description: One sentence on why the meal got that grade.
+        totals:
+          $ref: '#/components/schemas/Nutrients'
+
+    Nutrients:
+      type: object
+      description: Calories, 7 macro fields and the micros map.
+      required: [calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, saturated_fat_g, trans_fat_g, micros]
+      properties:
+        calories:
+          type: number
+          description: kcal
+        protein_g:
+          type: number
+        carbs_g:
+          type: number
+        fat_g:
+          type: number
+        fiber_g:
+          type: number
+        sugar_g:
+          type: number
+        saturated_fat_g:
+          type: number
+        trans_fat_g:
+          type: number
+        micros:
+          $ref: '#/components/schemas/Micros'
+
+    Micros:
+      type: object
+      description: >-
+        13 micronutrients today, keyed by name with the unit in the key (`_mg`, `_mcg`).
+        Read by key and treat an unknown key as a new nutrient.
+      additionalProperties:
+        type: number
+      examples:
+        - sodium_mg: 457
+          potassium_mg: 645
+          calcium_mg: 69
+          iron_mg: 4.2
+          magnesium_mg: 75
+          zinc_mg: 2.5
+          vitamin_c_mg: 14
+          vitamin_e_mg: 1.6
+          vitamin_a_mcg: 204
+          vitamin_d_mcg: 0.2
+          vitamin_k_mcg: 85.4
+          vitamin_b12_mcg: 0.5
+          omega_3_mg: 100
+
+    Item:
+      description: One food item, with the same nutrient fields as the meal totals.
+      allOf:
+        - $ref: '#/components/schemas/Nutrients'
+        - type: object
+          required: [name, portion, grams, source]
+          properties:
+            name:
+              type: string
+              description: The food, in the requested language.
+            portion:
+              $ref: '#/components/schemas/Portion'
+            grams:
+              type: [number, 'null']
+              description: The weight in grams, whatever unit the portion uses. `null` when it cannot be worked out.
+            source:
+              type: string
+              enum: [food_db, web, estimate]
+              description: >-
+                Where the numbers came from. `food_db`: NutriScan's food data. `web`: a web
+                lookup during the scan. `estimate`: estimated by the model.
+
+    Portion:
+      type: object
+      required: [value, unit, display]
+      properties:
+        value:
+          type: [number, 'null']
+          description: The amount, for example `150`.
+        unit:
+          type: [string, 'null']
+          description: The unit of that amount, for example `g` or `cup`.
+        display:
+          type: string
+          description: A label ready to show, for example `1 cup (158 g)`.
+
+    Usage:
+      type: object
+      required: [credits_left, credits_balance, credits_held, credits_purchased, credits_used, scans_charged, can_scan, min_credits_to_scan]
+      properties:
+        credits_left:
+          type: integer
+          description: Credits you can spend now (balance minus held).
+        credits_balance:
+          type: integer
+          description: Your balance.
+        credits_held:
+          type: integer
+          description: Credits held by scans running now.
+        credits_purchased:
+          type: integer
+          description: All credits you have bought.
+        credits_used:
+          type: integer
+          description: All credits your live scans have used.
+        scans_charged:
+          type: integer
+          description: How many live scans used credits.
+        can_scan:
+          type: boolean
+          description: '`true` when you have enough credits to start a live scan.'
+        min_credits_to_scan:
+          type: integer
+          description: Credits a live scan needs to start (20).
+
+    Error:
+      type: object
+      description: Branch on `code`. The `message` is written for people and can change.
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_request
+                - invalid_image
+                - image_too_large
+                - image_url_unreachable
+                - invalid_api_key
+                - insufficient_credits
+                - key_revoked
+                - account_suspended
+                - not_found
+                - idempotency_conflict
+                - idempotency_mode_conflict
+                - idempotency_in_progress
+                - request_too_large
+                - no_food_detected
+                - rate_limited
+                - platform_busy
+                - scan_failed
+                - platform_unavailable
+            message:
+              type: string
+
+  responses:
+    BadRequest:
+      description: >-
+        `invalid_request`, `invalid_image`, `image_too_large` or `image_url_unreachable`.
+        Fix the request; the message names the field. Do not retry.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: invalid_request
+              message: 'colour: Extra inputs are not permitted'
+    Unauthorized:
+      description: '`invalid_api_key`: the key is missing, mistyped or lacks the `Bearer ` prefix.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: invalid_api_key
+              message: The API key is missing or not valid.
+    InsufficientCredits:
+      description: '`insufficient_credits`: a live scan needs 20 credits to start. Buy credits, then retry.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: '`key_revoked` or `account_suspended`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: '`not_found`: no scan with this id on your account.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    IdempotencyConflict:
+      description: >-
+        `idempotency_conflict`, `idempotency_mode_conflict` or `idempotency_in_progress`.
+        Use a new Idempotency-Key for a new body or key mode, or retry shortly.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RequestTooLarge:
+      description: '`request_too_large`: the body is over 14.5 MB.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoFoodDetected:
+      description: >-
+        `no_food_detected`: nothing to scan. Charged for the work it used, at least 20
+        credits; the message says how many.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: >-
+        `rate_limited`: over 60 scans a minute for the account, or too many invalid key
+        attempts from one IP. `platform_busy`: the service is at capacity. Retry after
+        `Retry-After`.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ScanFailed:
+      description: '`scan_failed`: retry. A failed scan costs 0 credits.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: >-
+        `platform_unavailable`: retry later with a growing wait. `platform_busy`: not
+        enough time left to run the scan; retry after `Retry-After`.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

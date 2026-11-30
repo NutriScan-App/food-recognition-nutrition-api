@@ -1,0 +1,43 @@
+{
+  "name": "nutriscan",
+  "version": "0.1.0",
+  "description": "Node.js client for the NutriScan food recognition and nutrition API: meal photo, nutrition label or text to calories, macros and NutriScore.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "nutrition api",
+    "food recognition",
+    "calorie api",
+    "nutrition label ocr",
+    "food logging",
+    "macros",
+    "nutriscore",
+    "mcp"
+  ],
+  "homepage": "https://nutriscan.app/api/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NutriScan-App/food-recognition-nutrition-api.git",
+    "directory": "packages/node"
+  },
+  "bugs": {
+    "url": "https://github.com/NutriScan-App/food-recognition-nutrition-api/issues"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "nutriscan": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://platform-api.nutriscan.app/mcp", "--header", "Authorization:${NUTRISCAN_AUTH}"],
+      "env": { "NUTRISCAN_AUTH": "Bearer ns_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
+    }
+  }
+}

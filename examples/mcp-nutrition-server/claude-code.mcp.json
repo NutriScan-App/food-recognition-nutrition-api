@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "nutriscan": {
+      "type": "http",
+      "url": "https://platform-api.nutriscan.app/mcp",
+      "headers": { "Authorization": "Bearer ${NUTRISCAN_KEY}" }
+    }
+  }
+}

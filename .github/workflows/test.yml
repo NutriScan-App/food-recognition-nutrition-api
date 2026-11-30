@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC: catches an API change that breaks an example
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}, Node.js ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # both jobs share one test key and its rate limit
+      matrix:
+        include:
+          - { python: "3.9", node: "18" } # the oldest versions the README promises
+          - { python: "3.13", node: "22" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run every check
+        env:
+          # Empty on pull requests from forks, where test.sh skips the live checks.
+          NUTRISCAN_KEY: ${{ secrets.NUTRISCAN_KEY }}
+        run: bash test.sh
+      - name: Lint the OpenAPI spec
+        if: matrix.node == '22'
+        run: npx --yes @redocly/cli@latest lint openapi.yaml

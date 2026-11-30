@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.NutriScan-App/food-recognition-nutrition-api",
+  "title": "NutriScan",
+  "description": "Calories, macros, micros and NutriScore from a meal photo, a pack label photo or a text description.",
+  "version": "0.1.0",
+  "websiteUrl": "https://nutriscan.app/api/docs/mcp",
+  "repository": {
+    "url": "https://github.com/NutriScan-App/food-recognition-nutrition-api",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://platform-api.nutriscan.app/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your NutriScan API key as a bearer token. Get a free test key at https://platform.nutriscan.app",
+          "value": "Bearer {api_key}",
+          "isRequired": true,
+          "isSecret": true,
+          "variables": {
+            "api_key": {
+              "description": "A NutriScan API key, ns_test_... (free, fixed sample result) or ns_live_... (prepaid credits)",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
