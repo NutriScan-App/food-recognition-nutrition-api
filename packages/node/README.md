@@ -4,7 +4,9 @@ Send a meal photo, a photo of a pack's nutrition label, or a text description, a
 
 ## Install
 
-The package is not on npm yet. Copy `index.js` and `index.d.ts` from this folder into a `nutriscan/` folder in your project, and import `./nutriscan/index.js` where the examples below import `nutriscan`.
+```sh
+npm install nutriscan
+```
 
 Get a free test key at [platform.nutriscan.app](https://platform.nutriscan.app) and put it in `NUTRISCAN_KEY`. A test key returns one fixed sample result and uses no credits. Live keys (`ns_live_...`) run real scans on prepaid credits.
 
