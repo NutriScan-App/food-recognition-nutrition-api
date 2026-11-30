@@ -1,0 +1,24 @@
+name: Publish Python client to PyPI
+
+# Run by hand after bumping the version in packages/python/pyproject.toml.
+# PyPI trusts this workflow directly (Trusted Publishing), so there is no token.
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: python -m pip install --quiet build && python -m build packages/python
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/python/dist
