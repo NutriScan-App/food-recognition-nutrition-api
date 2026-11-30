@@ -18,15 +18,16 @@ concurrency:
 jobs:
   test:
     name: Python ${{ matrix.python }}, Node.js ${{ matrix.node }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 1 # both jobs share one test key and its rate limit
       matrix:
         include:
-          - { python: "3.9", node: "18" } # the oldest versions the README promises
-          - { python: "3.13", node: "22" }
+          # Python 3.9 has no build for the newest Ubuntu image, so the oldest pair runs on 24.04.
+          - { os: ubuntu-24.04, python: "3.9", node: "18" } # the oldest versions the README promises
+          - { os: ubuntu-latest, python: "3.13", node: "22" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
