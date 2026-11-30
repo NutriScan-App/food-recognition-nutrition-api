@@ -4,10 +4,8 @@ Send a meal photo, a photo of a pack's nutrition label, or a text description, a
 
 ## Install
 
-The package is not on PyPI yet. Install it from this repo:
-
 ```bash
-pip install "nutriscan @ git+https://github.com/NutriScan-App/food-recognition-nutrition-api#subdirectory=packages/python"
+pip install nutriscan
 ```
 
 Every new account at [platform.nutriscan.app](https://platform.nutriscan.app) comes with a free test key (`ns_test_...`). It returns one fixed sample result and uses no credits, so you can build against it before you buy prepaid credits for a live key (`ns_live_...`).

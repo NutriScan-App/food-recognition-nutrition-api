@@ -142,13 +142,12 @@ const { meal } = await ns.scan({ text: "2 eggs and a slice of toast" });
 console.log(meal.name, meal.totals.calories);
 ```
 
-Installiere den Python-Client aus diesem Repo:
+Installiere den Client, den du brauchst:
 
 ```sh
-pip install "nutriscan @ git+https://github.com/NutriScan-App/food-recognition-nutrition-api#subdirectory=packages/python"
+pip install nutriscan      # Python 3.9+
+npm install nutriscan      # Node.js 18+
 ```
-
-Für Node.js führst du `npm install nutriscan` aus. Der Python-Client ist noch nicht auf PyPI, installiere ihn also wie oben gezeigt aus diesem Repo.
 
 ## Für Coding-Agents
 
