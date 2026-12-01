@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.NutriScan-App/food-recognition-nutrition-api",
   "title": "NutriScan",
-  "description": "Calories, macros, micros and NutriScore from a meal photo, a pack label photo or a text description.",
-  "version": "0.1.0",
+  "description": "Nutrition from a meal photo, a pack label or text, plus food search by name with stable ids.",
+  "version": "0.2.0",
   "websiteUrl": "https://nutriscan.app/api/docs/mcp",
   "repository": {
     "url": "https://github.com/NutriScan-App/food-recognition-nutrition-api",
