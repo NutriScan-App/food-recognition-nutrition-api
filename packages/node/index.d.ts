@@ -98,6 +98,57 @@ export interface Usage {
   min_credits_to_scan?: number;
 }
 
+/** Calories are always present. Any other nutrient is null when it is not known: never treat null as 0. */
+export interface FoodNutrients {
+  calories: number;
+  protein_g: number | null;
+  carbs_g: number | null;
+  fat_g: number | null;
+  fiber_g: number | null;
+  sugar_g: number | null;
+  saturated_fat_g: number | null;
+  trans_fat_g: number | null;
+  micros: Record<string, number | null>;
+}
+
+/** Fields follow https://nutriscan.app/api/docs/foods */
+export interface Food {
+  /** Starts with fd_ or cr_. Store it whole. */
+  id: string;
+  name: string;
+  serving: { label: string; grams: number };
+  per_serving: FoodNutrients;
+  per_100g: FoodNutrients;
+  portions: { unit: string; grams: number }[];
+}
+
+export interface FoodUsage {
+  credits_charged: number;
+  credits_left: number;
+}
+
+export interface FoodSearchOptions {
+  /** 1 to 20. Default 10. */
+  limit?: number;
+  /** A two-letter code or a country name. Without it the values are global. */
+  country?: string;
+}
+
+export interface FoodSearchResult {
+  query: string;
+  country: string | null;
+  results: Food[];
+  usage: FoodUsage;
+  engine_version: string;
+  test_mode?: boolean;
+}
+
+export interface FoodResult extends Food {
+  usage: FoodUsage;
+  engine_version: string;
+  test_mode?: boolean;
+}
+
 export type StreamEvent =
   | { event: "scan.started"; data: { id: string; status: "processing"; engine_version?: string } }
   | { event: "items.detected"; data: { id: string; dish_name: string; items: { name: string; portion: string }[] } }
@@ -116,6 +167,10 @@ export class NutriScan {
   /** Yields scan.started, items.detected and scan.completed. An error event throws NutriScanError. */
   stream(options: ScanOptions): AsyncGenerator<StreamEvent, void, undefined>;
   getScan(id: string): Promise<ScanResult>;
+  /** 3 credits per answered search with a live key. The key needs the search scope. */
+  searchFoods(query: string, options?: FoodSearchOptions): Promise<FoodSearchResult>;
+  /** 1 credit with a live key. */
+  getFood(id: string): Promise<FoodResult>;
   usage(): Promise<Usage>;
 }
 

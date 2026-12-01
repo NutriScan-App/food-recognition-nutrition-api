@@ -52,6 +52,8 @@ python3 examples/food-recognition-api-python/scan_photo.py
 node examples/food-recognition-api-node/scan-photo.mjs
 python3 examples/nutrition-label-ocr-api/read_label.py
 python3 examples/calorie-api-text-to-macros/macros.py "2 eggs and a slice of toast"
+# Exit 3 means the key has no search scope (keys made before food search are scan only).
+python3 examples/food-search-api/search.py apple || [ $? -eq 3 ]
 python3 examples/indian-food-nutrition-api/thali.py
 python3 examples/food-logging-api-telegram-bot/bot.py --selftest
 python3 examples/streaming-food-scan/stream.py

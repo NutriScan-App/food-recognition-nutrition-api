@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: NutriScan API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     The NutriScan API returns calories, macros, 13 micronutrients and a NutriScore grade
     for a meal photo, a photo of a pack's nutrition label or a text description.
+    Food search finds foods by name and returns nutrients per serving and per 100 g.
     A test key returns one fixed sample result and uses no credits; a live key runs a real
     scan and spends prepaid credits. Results are estimates for food logging, not medical advice.
   termsOfService: https://nutriscan.app/terms-of-use
@@ -27,6 +28,10 @@ tags:
     description: Create a scan and fetch a past one.
     externalDocs:
       url: https://nutriscan.app/api/docs/scans
+  - name: Foods
+    description: Search foods by name and fetch one by its id. The key needs the `search` scope.
+    externalDocs:
+      url: https://nutriscan.app/api/docs/foods
   - name: Usage
     description: Credit numbers for the account.
     externalDocs:
@@ -321,6 +326,106 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/ScanFailed'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/foods/search:
+    get:
+      tags: [Foods]
+      operationId: searchFoods
+      summary: Search foods by name
+      description: >-
+        Returns up to `limit` foods, best match first, each with nutrients per serving and
+        per 100 g. A live key spends 3 credits per answered search, an empty result
+        included. Error answers and test keys cost 0. A test key knows three sample foods
+        (Masala Dosa, Paneer Tikka, Apple) and returns the ones whose name matches `q`.
+      externalDocs:
+        url: https://nutriscan.app/api/docs/foods
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The food name, 2 to 100 characters after trimming.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+          example: apple
+        - name: limit
+          in: query
+          description: How many foods to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+        - name: country
+          in: query
+          description: >-
+            A two-letter code (`US`) or a country name (`Germany`) for regional values.
+            Without it, or with a value that is not recognised, the values are global and
+            `country` comes back `null`.
+          schema:
+            type: string
+            maxLength: 64
+          example: US
+      responses:
+        '200':
+          description: The foods that match. `results` is empty when nothing matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/InsufficientCredits'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /v1/foods/{id}:
+    get:
+      tags: [Foods]
+      operationId: getFood
+      summary: Fetch a food by id
+      description: >-
+        Returns one food by the id from a search. The same food keeps the same id, so you
+        can store it. A live key spends 1 credit. Error answers and test keys cost 0; a
+        test key knows the three sample ids only.
+      externalDocs:
+        url: https://nutriscan.app/api/docs/foods#get-a-food-by-id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The food id, starting with `fd_` or `cr_`.
+          schema:
+            type: string
+            pattern: '^(fd|cr)_'
+          example: fd_test_apple
+      responses:
+        '200':
+          description: The food.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/InsufficientCredits'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '503':
           $ref: '#/components/responses/Unavailable'
 
@@ -676,6 +781,143 @@ components:
           type: integer
           description: Credits a live scan needs to start (20).
 
+    FoodNutrients:
+      type: object
+      description: >-
+        Calories, 7 macro fields and the micros map for one amount of a food. Calories are
+        always present. Any other value is `null` when it is not known: never read `null` as 0.
+      required: [calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, saturated_fat_g, trans_fat_g, micros]
+      properties:
+        calories:
+          type: number
+          description: kcal
+        protein_g:
+          type: [number, 'null']
+        carbs_g:
+          type: [number, 'null']
+        fat_g:
+          type: [number, 'null']
+        fiber_g:
+          type: [number, 'null']
+        sugar_g:
+          type: [number, 'null']
+        saturated_fat_g:
+          type: [number, 'null']
+        trans_fat_g:
+          type: [number, 'null']
+        micros:
+          type: object
+          description: 13 micronutrients keyed by name with the unit in the key (`_mg`, `_mcg`).
+          additionalProperties:
+            type: [number, 'null']
+
+    Food:
+      type: object
+      required: [id, name, serving, per_serving, per_100g, portions]
+      properties:
+        id:
+          type: string
+          description: Starts with `fd_` or `cr_`. Opaque; store it whole.
+        name:
+          type: string
+        serving:
+          type: object
+          description: The usual serving.
+          required: [label, grams]
+          properties:
+            label:
+              type: string
+            grams:
+              type: number
+        per_serving:
+          $ref: '#/components/schemas/FoodNutrients'
+        per_100g:
+          $ref: '#/components/schemas/FoodNutrients'
+        portions:
+          type: array
+          description: Other units for the same food. Can be empty.
+          items:
+            type: object
+            required: [unit, grams]
+            properties:
+              unit:
+                type: string
+              grams:
+                type: number
+      examples:
+        - id: fd_test_apple
+          name: Apple
+          serving: { label: 1 medium (182 g), grams: 182.0 }
+          per_serving:
+            calories: 94.64
+            protein_g: 0.55
+            carbs_g: 25.12
+            fat_g: 0.36
+            fiber_g: 4.37
+            sugar_g: 18.93
+            saturated_fat_g: 0.0
+            trans_fat_g: null
+            micros: { sodium_mg: 1.82, potassium_mg: 194.74, calcium_mg: 10.92, iron_mg: 0.18, magnesium_mg: null, zinc_mg: null, vitamin_c_mg: 8.37, vitamin_e_mg: null, vitamin_a_mcg: null, vitamin_d_mcg: null, vitamin_k_mcg: null, vitamin_b12_mcg: null, omega_3_mg: null }
+          per_100g:
+            calories: 52.0
+            protein_g: 0.3
+            carbs_g: 13.8
+            fat_g: 0.2
+            fiber_g: 2.4
+            sugar_g: 10.4
+            saturated_fat_g: 0.0
+            trans_fat_g: null
+            micros: { sodium_mg: 1.0, potassium_mg: 107.0, calcium_mg: 6.0, iron_mg: 0.1, magnesium_mg: null, zinc_mg: null, vitamin_c_mg: 4.6, vitamin_e_mg: null, vitamin_a_mcg: null, vitamin_d_mcg: null, vitamin_k_mcg: null, vitamin_b12_mcg: null, omega_3_mg: null }
+          portions:
+            - { unit: small, grams: 149.0 }
+            - { unit: medium, grams: 182.0 }
+
+    FoodUsage:
+      type: object
+      required: [credits_charged, credits_left]
+      properties:
+        credits_charged:
+          type: integer
+          description: Credits this call used. 0 for a test key.
+        credits_left:
+          type: integer
+          description: The balance after the call.
+
+    FoodSearchResult:
+      type: object
+      required: [query, country, results, usage, engine_version]
+      properties:
+        query:
+          type: string
+          description: Your `q`, trimmed.
+        country:
+          type: [string, 'null']
+          description: The two-letter code read from `country`, or `null`.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Food'
+        usage:
+          $ref: '#/components/schemas/FoodUsage'
+        engine_version:
+          type: string
+        test_mode:
+          type: boolean
+          description: '`true` on answers to a test key. Absent on live answers.'
+
+    FoodResult:
+      allOf:
+        - $ref: '#/components/schemas/Food'
+        - type: object
+          required: [usage, engine_version]
+          properties:
+            usage:
+              $ref: '#/components/schemas/FoodUsage'
+            engine_version:
+              type: string
+            test_mode:
+              type: boolean
+
     Error:
       type: object
       description: Branch on `code`. The `message` is written for people and can change.
@@ -706,6 +948,9 @@ components:
                 - platform_busy
                 - scan_failed
                 - platform_unavailable
+                - scope_missing
+                - daily_limit
+                - search_unavailable
             message:
               type: string
 
@@ -733,19 +978,19 @@ components:
               code: invalid_api_key
               message: The API key is missing or not valid.
     InsufficientCredits:
-      description: '`insufficient_credits`: a live scan needs 20 credits to start. Buy credits, then retry.'
+      description: '`insufficient_credits`: a live scan needs 20 credits to start, a search 3 and a lookup by id 1. Buy credits, then retry.'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     Forbidden:
-      description: '`key_revoked` or `account_suspended`.'
+      description: '`key_revoked` or `account_suspended`. On food search also `scope_missing`: the key has no `search` scope (keys made before 2026-12-01 are scan only); create a new key.'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
     NotFound:
-      description: '`not_found`: no scan with this id on your account.'
+      description: '`not_found`: no scan with this id on your account, or no food with this id.'
       content:
         application/json:
           schema:
@@ -776,7 +1021,8 @@ components:
       description: >-
         `rate_limited`: over 60 scans a minute for the account, or too many invalid key
         attempts from one IP. `platform_busy`: the service is at capacity. Retry after
-        `Retry-After`.
+        `Retry-After`. Food search: `rate_limited` over 60 calls a minute for the account,
+        `daily_limit` when the account's daily limit is reached (resets at 00:00 UTC).
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
@@ -793,7 +1039,8 @@ components:
     Unavailable:
       description: >-
         `platform_unavailable`: retry later with a growing wait. `platform_busy`: not
-        enough time left to run the scan; retry after `Retry-After`.
+        enough time left to run the scan; retry after `Retry-After`. `search_unavailable`: food
+        search is down for a moment; retry shortly.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'

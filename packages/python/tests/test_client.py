@@ -120,6 +120,15 @@ class OfflineTests(unittest.TestCase):
         self.assertEqual(self.client.get_scan("scn_1")["id"], "scn_1")
         self.assertEqual(Mock.seen[-1][1], "/v1/scans/scn_1")
 
+    def test_search_foods_and_get_food(self):
+        Mock.replies = [ok({"results": []}), ok({"results": []}), ok({"id": "fd_test_apple"})]
+        self.client.search_foods("mac & cheese", limit=5, country="US")
+        self.assertEqual(Mock.seen[-1][:2], ("GET", "/v1/foods/search?q=mac+%26+cheese&limit=5&country=US"))
+        self.client.search_foods("apple")
+        self.assertEqual(Mock.seen[-1][1], "/v1/foods/search?q=apple")
+        self.assertEqual(self.client.get_food("fd_test_apple")["id"], "fd_test_apple")
+        self.assertEqual(Mock.seen[-1][:2], ("GET", "/v1/foods/fd_test_apple"))
+
     def test_error_mapping_no_retry(self):
         Mock.replies = [err(402, "insufficient_credits")]
         with self.assertRaises(NutriScanError) as cm:
@@ -183,6 +192,19 @@ class LiveTests(unittest.TestCase):
         if os.environ["NUTRISCAN_KEY"].startswith("ns_test_"):
             self.assertIs(result["test_mode"], True)
         self.assertIn("credits_left", client.usage())
+
+    def test_food_search(self):
+        client = NutriScan()
+        try:
+            found = client.search_foods("apple", limit=5)
+        except NutriScanError as e:
+            if e.code == "scope_missing":
+                self.skipTest("this key has no search scope")
+            raise
+        if os.environ["NUTRISCAN_KEY"].startswith("ns_test_"):
+            self.assertEqual([f["id"] for f in found["results"]], ["fd_test_apple"])
+        for food in found["results"][:1]:
+            self.assertEqual(client.get_food(food["id"])["name"], food["name"])
 
 
 if __name__ == "__main__":

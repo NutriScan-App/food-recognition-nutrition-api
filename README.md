@@ -88,6 +88,17 @@ Everything goes to `POST /v1/scans`. The `type` field picks the input, and all t
 
 Each result has 21 nutrients for the meal and for every item (calories, 7 macro fields, 13 micronutrients), a NutriScore with a one-sentence reason, and names in one of 12 languages.
 
+## Food search
+
+`GET /v1/foods/search?q=apple` finds foods by name, and `GET /v1/foods/{id}` returns one food by its id. Each food has a serving, nutrients per serving and per 100 g, and its portion units. A search uses 3 credits and a lookup uses 1; a test key is free and knows three sample foods. The key needs the `search` scope.
+
+```sh
+curl "https://platform-api.nutriscan.app/v1/foods/search?q=apple&limit=5" \
+  -H "Authorization: Bearer $NUTRISCAN_KEY"
+```
+
+Example: [`food-search-api`](examples/food-search-api). Reference: [food search docs](https://nutriscan.app/api/docs/foods).
+
 ## Examples
 
 Every folder is one small program with no dependencies. Copy the file you need.
@@ -98,6 +109,7 @@ Every folder is one small program with no dependencies. Copy the file you need.
 | [`food-recognition-api-node`](examples/food-recognition-api-node) | The same in Node.js with the built-in `fetch` |
 | [`nutrition-label-ocr-api`](examples/nutrition-label-ocr-api) | Reads the nutrition table on a pack photo and prints it as a table or JSON |
 | [`calorie-api-text-to-macros`](examples/calorie-api-text-to-macros) | Turns a typed meal into calories and macros, with safe retries |
+| [`food-search-api`](examples/food-search-api) | Finds foods by name and fetches one by its id, with nutrients per serving and per 100 g |
 | [`streaming-food-scan`](examples/streaming-food-scan) | Shows the detected items while the scan is still running (server-sent events) |
 | [`meal-photo-calorie-api-web-app`](examples/meal-photo-calorie-api-web-app) | A one-file web app where you upload a photo and see the result card. The key stays on the server |
 | [`food-logging-api-telegram-bot`](examples/food-logging-api-telegram-bot) | A Telegram bot that logs a meal from a photo or a message |
@@ -113,7 +125,7 @@ python3 examples/food-recognition-api-python/scan_photo.py
 
 ## MCP server
 
-AI agents can call the same scan through the hosted MCP server at `https://platform-api.nutriscan.app/mcp`. It has three tools: `analyze_meal`, `get_scan` and `get_usage`. In Claude Code:
+AI agents can call the same scan through the hosted MCP server at `https://platform-api.nutriscan.app/mcp`. It has five tools: `analyze_meal`, `get_scan`, `search_foods`, `get_food` and `get_usage`. In Claude Code:
 
 ```sh
 claude mcp add --transport http nutriscan https://platform-api.nutriscan.app/mcp \
@@ -162,7 +174,8 @@ Test keys are free. Live scans use prepaid credits at $0.001 each. A typical mea
 - Photos are JPEG, PNG or WebP, up to 10 MB. HEIC is not supported yet.
 - A scan can take up to 95 seconds. Set your HTTP timeout to 100 seconds or use streaming.
 - 60 scans a minute per account. Email support@nutriscan.app for more.
-- There is no barcode or food-search endpoint. To look up one food, send it as text with an amount, such as "150 g grilled chicken breast".
+- Food search needs a key with the `search` scope and is limited to 60 calls a minute per account. Keys made before December 1, 2026 are scan only.
+- There is no barcode endpoint. For a packaged food, send a photo of its nutrition label.
 - The numbers are estimates for food logging. Do not use them for medical decisions.
 
 The full list is on the [limits page](https://nutriscan.app/api/docs/limits), and every error code is on the [errors page](https://nutriscan.app/api/docs/errors).

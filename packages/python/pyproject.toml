@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nutriscan"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python client for the NutriScan food recognition and nutrition API: meal photo, nutrition label or text to calories, macros and NutriScore."
 readme = "README.md"
 requires-python = ">=3.9"

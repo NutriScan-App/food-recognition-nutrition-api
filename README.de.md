@@ -88,6 +88,17 @@ Alles geht an `POST /v1/scans`. Das Feld `type` wählt die Eingabe, und alle dre
 
 Jedes Ergebnis enthält 21 Nährstoffe für die Mahlzeit und für jedes Lebensmittel (Kalorien, 7 Makrofelder, 13 Mikronährstoffe), einen NutriScore mit einer Begründung in einem Satz und Namen in einer von 12 Sprachen.
 
+## Lebensmittelsuche
+
+`GET /v1/foods/search?q=apple` findet Lebensmittel nach Namen, und `GET /v1/foods/{id}` liefert ein Lebensmittel über seine ID. Jedes Lebensmittel hat eine Portion, Nährwerte pro Portion und pro 100 g und seine Portionseinheiten. Eine Suche kostet 3 Credits, ein Abruf 1; ein Testschlüssel ist kostenlos und kennt drei Beispiel-Lebensmittel. Der Schlüssel braucht den Scope `search`.
+
+```sh
+curl "https://platform-api.nutriscan.app/v1/foods/search?q=apple&limit=5" \
+  -H "Authorization: Bearer $NUTRISCAN_KEY"
+```
+
+Beispiel: [`food-search-api`](examples/food-search-api). Referenz: [Doku zur Lebensmittelsuche](https://nutriscan.app/de/api/docs/foods).
+
 ## Beispiele
 
 Jeder Ordner ist ein kleines Programm ohne Abhängigkeiten. Kopiere die Datei, die du brauchst.
@@ -98,6 +109,7 @@ Jeder Ordner ist ein kleines Programm ohne Abhängigkeiten. Kopiere die Datei, d
 | [`food-recognition-api-node`](examples/food-recognition-api-node) | Dasselbe in Node.js mit dem eingebauten `fetch` |
 | [`nutrition-label-ocr-api`](examples/nutrition-label-ocr-api) | Liest die Nährwerttabelle auf einem Packungsfoto und gibt sie als Tabelle oder JSON aus |
 | [`calorie-api-text-to-macros`](examples/calorie-api-text-to-macros) | Macht aus einer getippten Mahlzeit Kalorien und Makros, mit sicheren Wiederholungen |
+| [`food-search-api`](examples/food-search-api) | Findet Lebensmittel nach Namen und ruft eines über seine ID ab, mit Nährwerten pro Portion und pro 100 g |
 | [`streaming-food-scan`](examples/streaming-food-scan) | Zeigt die erkannten Lebensmittel an, während der Scan noch läuft (Server-Sent Events) |
 | [`meal-photo-calorie-api-web-app`](examples/meal-photo-calorie-api-web-app) | Eine Web-App in einer Datei: Du lädst ein Foto hoch und siehst die Ergebniskarte. Der Key bleibt auf dem Server |
 | [`food-logging-api-telegram-bot`](examples/food-logging-api-telegram-bot) | Ein Telegram-Bot, der eine Mahlzeit aus einem Foto oder einer Nachricht protokolliert |
@@ -113,7 +125,7 @@ python3 examples/food-recognition-api-python/scan_photo.py
 
 ## MCP-Server
 
-KI-Agents können denselben Scan über den gehosteten MCP-Server unter `https://platform-api.nutriscan.app/mcp` aufrufen. Er hat drei Tools: `analyze_meal`, `get_scan` und `get_usage`. In Claude Code:
+KI-Agents können denselben Scan über den gehosteten MCP-Server unter `https://platform-api.nutriscan.app/mcp` aufrufen. Er hat fünf Tools: `analyze_meal`, `get_scan`, `search_foods`, `get_food` und `get_usage`. In Claude Code:
 
 ```sh
 claude mcp add --transport http nutriscan https://platform-api.nutriscan.app/mcp \
@@ -162,7 +174,8 @@ Test-Keys sind kostenlos. Live-Scans verbrauchen Prepaid-Credits zu je $0,001. E
 - Fotos sind JPEG, PNG oder WebP, bis 10 MB. HEIC wird noch nicht unterstützt.
 - Ein Scan kann bis zu 95 Sekunden dauern. Setze dein HTTP-Timeout auf 100 Sekunden oder nutze Streaming.
 - 60 Scans pro Minute und Konto. Für mehr schreib an support@nutriscan.app.
-- Es gibt keinen Barcode- und keinen Lebensmittelsuche-Endpunkt. Um ein einzelnes Lebensmittel nachzuschlagen, sende es als Text mit einer Menge, zum Beispiel "150 g grilled chicken breast".
+- Die Lebensmittelsuche braucht einen Schlüssel mit dem Scope `search` und ist auf 60 Aufrufe pro Minute und Konto begrenzt. Schlüssel, die vor dem 1. Dezember 2026 erstellt wurden, können nur scannen.
+- Es gibt keinen Barcode-Endpunkt. Für ein verpacktes Lebensmittel sende ein Foto der Nährwerttabelle.
 - Die Zahlen sind Schätzungen für das Food-Logging. Nutze sie nicht für medizinische Entscheidungen.
 
 Die vollständige Liste steht auf der [Limits-Seite](https://nutriscan.app/de/api/docs/limits), und jeden Fehlercode findest du auf der [Fehler-Seite](https://nutriscan.app/de/api/docs/errors).

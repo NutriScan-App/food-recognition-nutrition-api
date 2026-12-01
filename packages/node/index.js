@@ -155,6 +155,20 @@ export class NutriScan {
     return resp.json();
   }
 
+  // Foods by name, best match first, under "results". The key needs the search scope.
+  async searchFoods(query, { limit, country } = {}) {
+    const params = new URLSearchParams({ q: query });
+    if (limit !== undefined) params.set("limit", String(limit));
+    if (country) params.set("country", country);
+    const resp = await this._request("GET", `/v1/foods/search?${params}`);
+    return resp.json();
+  }
+
+  async getFood(id) {
+    const resp = await this._request("GET", `/v1/foods/${encodeURIComponent(id)}`);
+    return resp.json();
+  }
+
   async usage() {
     const resp = await this._request("GET", "/v1/usage");
     return resp.json();

@@ -144,6 +144,18 @@ test("getScan and usage use GET", async () => {
   assert.equal(last().url, "/v1/usage");
 });
 
+test("searchFoods and getFood build the URL once, encoded", async () => {
+  handler = json(200, { results: [] });
+  await client().searchFoods("mac & cheese", { limit: 5, country: "US" });
+  assert.equal(last().method, "GET");
+  assert.equal(last().url, "/v1/foods/search?q=mac+%26+cheese&limit=5&country=US");
+  await client().searchFoods("apple");
+  assert.equal(last().url, "/v1/foods/search?q=apple");
+  handler = json(200, { id: "fd_test_apple" });
+  assert.equal((await client().getFood("fd_test_apple")).id, "fd_test_apple");
+  assert.equal(last().url, "/v1/foods/fd_test_apple");
+});
+
 test("stream parses events, skips pings, sends stream: true", async () => {
   handler = (req, res) => {
     res.writeHead(200, { "content-type": "text/event-stream" });
@@ -196,4 +208,17 @@ test("live: text scan and usage with a test key", { skip: !process.env.NUTRISCAN
   const usage = await ns.usage();
   assert.equal(typeof usage.credits_left, "number");
   assert.equal(typeof usage.can_scan, "boolean");
+});
+
+test("live: food search with a test key", { skip: !process.env.NUTRISCAN_KEY && "NUTRISCAN_KEY not set" }, async (t) => {
+  const ns = new NutriScan();
+  let found;
+  try {
+    found = await ns.searchFoods("apple", { limit: 5 });
+  } catch (err) {
+    if (err.code === "scope_missing") return t.skip("this key has no search scope");
+    throw err;
+  }
+  if (process.env.NUTRISCAN_KEY.startsWith("ns_test_")) assert.deepEqual(found.results.map((f) => f.id), ["fd_test_apple"]);
+  if (found.results[0]) assert.equal((await ns.getFood(found.results[0].id)).name, found.results[0].name);
 });

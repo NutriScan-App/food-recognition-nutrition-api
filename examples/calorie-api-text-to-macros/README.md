@@ -23,7 +23,7 @@ Grilled chicken with rice and salad: 515 kcal, protein 51.9 g, carbs 47.7 g, fat
 
 ## How it works
 
-- To look up one food, send it as text with an amount, such as `"150 g grilled chicken breast"`. There is no separate food search endpoint.
+- To look up one food with an amount, send it as text, such as `"150 g grilled chicken breast"`. To find a food by name and pick from a list, use food search: [`food-search-api`](../food-search-api).
 - Each run makes one `Idempotency-Key` (a UUID). If the connection drops, the script sends the same body with the same key, up to 3 times, so a retried scan uses credits once.
 - An HTTP error from the API is not retried: the script prints `error.code` and `error.message` and exits with status 1.
 - `--language` sets the language of the names. Text can be up to 2,000 characters.

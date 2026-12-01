@@ -88,6 +88,17 @@ Tout passe par `POST /v1/scans`. Le champ `type` choisit l'entrée, et les trois
 
 Chaque résultat contient 21 nutriments pour le repas et pour chaque aliment (les calories, 7 champs de macros, 13 micronutriments), un NutriScore avec une raison en une phrase, et des noms dans l'une des 12 langues.
 
+## Recherche d'aliments
+
+`GET /v1/foods/search?q=apple` trouve des aliments par leur nom, et `GET /v1/foods/{id}` renvoie un aliment par son id. Chaque aliment a une portion, les nutriments par portion et pour 100 g, et ses unités de portion. Une recherche coûte 3 crédits, une consultation 1 ; une clé de test est gratuite et connaît trois aliments d'exemple. La clé doit avoir le scope `search`.
+
+```sh
+curl "https://platform-api.nutriscan.app/v1/foods/search?q=apple&limit=5" \
+  -H "Authorization: Bearer $NUTRISCAN_KEY"
+```
+
+Exemple : [`food-search-api`](examples/food-search-api). Référence : [documentation de la recherche d'aliments](https://nutriscan.app/fr/api/docs/foods).
+
 ## Exemples
 
 Chaque dossier est un petit programme sans dépendance. Copie le fichier dont tu as besoin.
@@ -98,6 +109,7 @@ Chaque dossier est un petit programme sans dépendance. Copie le fichier dont tu
 | [`food-recognition-api-node`](examples/food-recognition-api-node) | La même chose en Node.js avec le `fetch` intégré |
 | [`nutrition-label-ocr-api`](examples/nutrition-label-ocr-api) | Lit le tableau nutritionnel sur la photo d'un emballage et l'affiche sous forme de tableau ou de JSON |
 | [`calorie-api-text-to-macros`](examples/calorie-api-text-to-macros) | Transforme un repas saisi en calories et en macros, avec des nouvelles tentatives sans risque |
+| [`food-search-api`](examples/food-search-api) | Trouve des aliments par leur nom et en récupère un par son id, avec les nutriments par portion et pour 100 g |
 | [`streaming-food-scan`](examples/streaming-food-scan) | Affiche les aliments détectés pendant que le scan tourne encore (server-sent events) |
 | [`meal-photo-calorie-api-web-app`](examples/meal-photo-calorie-api-web-app) | Une appli web d'un seul fichier où tu envoies une photo et vois la carte de résultat. La clé reste sur le serveur |
 | [`food-logging-api-telegram-bot`](examples/food-logging-api-telegram-bot) | Un bot Telegram qui enregistre un repas à partir d'une photo ou d'un message |
@@ -113,7 +125,7 @@ python3 examples/food-recognition-api-python/scan_photo.py
 
 ## Serveur MCP
 
-Les agents IA peuvent appeler le même scan via le serveur MCP hébergé à l'adresse `https://platform-api.nutriscan.app/mcp`. Il a trois outils : `analyze_meal`, `get_scan` et `get_usage`. Dans Claude Code :
+Les agents IA peuvent appeler le même scan via le serveur MCP hébergé à l'adresse `https://platform-api.nutriscan.app/mcp`. Il a cinq outils : `analyze_meal`, `get_scan`, `search_foods`, `get_food` et `get_usage`. Dans Claude Code :
 
 ```sh
 claude mcp add --transport http nutriscan https://platform-api.nutriscan.app/mcp \
@@ -162,7 +174,8 @@ Les clés de test sont gratuites. Les scans live consomment des crédits prépay
 - Les photos sont en JPEG, PNG ou WebP, jusqu'à 10 Mo. HEIC n'est pas encore pris en charge.
 - Un scan peut durer jusqu'à 95 secondes. Règle le timeout de ta requête HTTP sur 100 secondes ou utilise le streaming.
 - 60 scans par minute et par compte. Écris à support@nutriscan.app pour en demander plus.
-- Il n'existe pas d'endpoint de code-barres ni de recherche d'aliments. Pour chercher un aliment précis, envoie-le en texte avec une quantité, par exemple « 150 g de blanc de poulet grillé ».
+- La recherche d'aliments demande une clé avec le scope `search` et est limitée à 60 appels par minute et par compte. Les clés créées avant le 1er décembre 2026 ne font que des scans.
+- Il n'existe pas d'endpoint de code-barres. Pour un aliment emballé, envoie une photo de son tableau nutritionnel.
 - Les chiffres sont des estimations pour le suivi alimentaire. Ne les utilise pas pour des décisions médicales.
 
 La liste complète est sur la [page des limites](https://nutriscan.app/fr/api/docs/limits), et chaque code d'erreur est sur la [page des erreurs](https://nutriscan.app/fr/api/docs/errors).

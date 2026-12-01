@@ -45,7 +45,20 @@ client.scan(photo_bytes, type="label", language="fr")       # nutrition label, r
 client.scan(text="200 g low-fat quark with blueberries")    # text, type "text" is set for you
 ```
 
-An image can be a file path, `bytes`, or an `https://` URL. Paths and bytes go up as `image_base64`, URLs as `image_url`. `type` defaults to `meal` for images. There is no food search or barcode endpoint: to look up one food, send it as text with an amount. Optional `context` hints (`meal_time`, `cooking_method` and others) are listed under [create a scan](https://nutriscan.app/api/docs/scans).
+An image can be a file path, `bytes`, or an `https://` URL. Paths and bytes go up as `image_base64`, URLs as `image_url`. `type` defaults to `meal` for images. There is no barcode endpoint. Optional `context` hints (`meal_time`, `cooking_method` and others) are listed under [create a scan](https://nutriscan.app/api/docs/scans).
+
+## Food search
+
+```python
+found = client.search_foods("apple", limit=5, country="US")   # 3 credits with a live key
+for food in found["results"]:
+    print(food["id"], food["name"], food["per_100g"]["calories"], "kcal per 100 g")
+
+food = client.get_food("fd_test_apple")                        # 1 credit with a live key
+print(food["serving"]["label"], food["per_serving"]["calories"], "kcal")
+```
+
+The key needs the `search` scope; keys made before December 1, 2026 are scan only and raise `NutriScanError` with code `scope_missing`. A nutrient that is not known is `None`, never 0. A test key is free and knows three sample foods (Masala Dosa, Paneer Tikka, Apple). Fields are on the [food search](https://nutriscan.app/api/docs/foods) page.
 
 ## Streaming
 

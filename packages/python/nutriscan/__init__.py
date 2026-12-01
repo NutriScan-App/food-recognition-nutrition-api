@@ -9,12 +9,13 @@ import os
 import random
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any, Dict, Iterator, Optional, Union
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["NutriScan", "NutriScanError"]
 
 ImageInput = Union[str, Path, bytes]
@@ -129,6 +130,26 @@ class NutriScan:
     def get_scan(self, scan_id: str) -> Dict[str, Any]:
         """Fetch a past scan by its id."""
         with self._send("GET", f"/v1/scans/{scan_id}") as resp:
+            return _read_json(resp)
+
+    def search_foods(
+        self, query: str, *, limit: Optional[int] = None, country: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Find foods by name. The foods are under "results", best match first.
+
+        The key needs the search scope. A live key spends 3 credits per answered search.
+        """
+        params: Dict[str, Any] = {"q": query}
+        if limit is not None:
+            params["limit"] = limit
+        if country:
+            params["country"] = country
+        with self._send("GET", "/v1/foods/search?" + urllib.parse.urlencode(params)) as resp:
+            return _read_json(resp)
+
+    def get_food(self, food_id: str) -> Dict[str, Any]:
+        """Fetch one food by the id from search_foods. A live key spends 1 credit."""
+        with self._send("GET", "/v1/foods/" + urllib.parse.quote(food_id, safe="")) as resp:
             return _read_json(resp)
 
     def usage(self) -> Dict[str, Any]:

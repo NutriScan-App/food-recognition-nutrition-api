@@ -1,6 +1,6 @@
 # Nutrition MCP server for Claude Code, Claude Desktop, Codex and Cursor
 
-NutriScan runs a hosted MCP server at `https://platform-api.nutriscan.app/mcp` (Streamable HTTP, stateless, plain JSON answers). It signs in with your NutriScan API key in the `Authorization` header and has three tools: `analyze_meal` (a meal or one food as text, a meal photo URL or a label photo URL), `get_scan` (an earlier scan by id) and `get_usage` (credits). A test key is free and `analyze_meal` returns a fixed sample; a live key spends prepaid credits, the same as the REST API.
+NutriScan runs a hosted MCP server at `https://platform-api.nutriscan.app/mcp` (Streamable HTTP, stateless, plain JSON answers). It signs in with your NutriScan API key in the `Authorization` header and has five tools: `analyze_meal` (a meal as text, a meal photo URL or a label photo URL), `get_scan` (an earlier scan by id), `search_foods` (foods by name, 3 credits per search with a live key), `get_food` (one food by its id, 1 credit) and `get_usage` (credits). A test key is free and `analyze_meal` returns a fixed sample; a live key spends prepaid credits, the same as the REST API.
 
 ## Run it
 
@@ -28,7 +28,7 @@ Output with a test key (the `analyze_meal` answer is the fixed sample a test key
 
 ```text
 initialize: NutriScan 1.0.0, protocol 2025-06-18
-tools/list: analyze_meal, get_scan, get_usage
+tools/list: analyze_meal, get_scan, search_foods, get_food, get_usage
 tools/call analyze_meal: Grilled chicken with rice and salad, NutriScore B, 515.0 kcal, protein 51.9 g, carbs 47.7 g, fat 11.1 g, test_mode True
 ```
 

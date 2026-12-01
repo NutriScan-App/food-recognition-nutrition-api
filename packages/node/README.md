@@ -46,7 +46,19 @@ await ns.scan({ image: buffer, language: "de" });                   // Buffer or
 await ns.scan({ text: "200 g low-fat quark with blueberries" });    // text (type "text")
 ```
 
-An `https://` string goes as `image_url`; any other string is read as a file path and sent as `image_base64`. Optional `context` takes hints such as `{ meal_time: "lunch", cooking_method: ["grilled"] }`. To look up one food, send it as text with an amount.
+An `https://` string goes as `image_url`; any other string is read as a file path and sent as `image_base64`. Optional `context` takes hints such as `{ meal_time: "lunch", cooking_method: ["grilled"] }`.
+
+## Food search
+
+```js
+const found = await ns.searchFoods("apple", { limit: 5, country: "US" });   // 3 credits with a live key
+for (const food of found.results) console.log(food.id, food.name, food.per_100g.calories, "kcal per 100 g");
+
+const food = await ns.getFood("fd_test_apple");                             // 1 credit with a live key
+console.log(food.serving.label, food.per_serving.calories, "kcal");
+```
+
+The key needs the `search` scope; keys made before December 1, 2026 are scan only and throw `NutriScanError` with code `scope_missing`. A nutrient that is not known is `null`, never 0. A test key is free and knows three sample foods (Masala Dosa, Paneer Tikka, Apple). Fields are on the [food search](https://nutriscan.app/api/docs/foods) page.
 
 ## Streaming
 

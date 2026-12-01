@@ -42,7 +42,7 @@ Read `micros` by key and accept keys you do not know. The unit is the suffix of 
 4. Errors are `{ "error": { "code": "...", "message": "..." } }`. Retry `500 scan_failed`, `503 platform_unavailable` and `429` (wait for `Retry-After` on `rate_limited`). Do not retry `400`, `401`, `402`, `403`, `413` or `422`.
 5. `402 insufficient_credits` is the developer's account, not the end user. Show the user a neutral message and alert the team.
 6. Images are JPEG, PNG or WebP up to 10 MB. Convert HEIC on the device. `image_url` must be public `https` with no redirect.
-7. There is no barcode or food-search endpoint. To look up one food, send it as text with an amount.
+7. There is no barcode endpoint. To find a food by name, call `GET /v1/foods/search?q=` (3 credits per answered search, key needs the `search` scope; keys made before 2026-12-01 are scan only and get `403 scope_missing`). Results hold `id`, `name`, `serving`, `per_serving`, `per_100g` and `portions`; a nutrient that is not known is `null`, never 0. `GET /v1/foods/{id}` returns one food for 1 credit. For a sentence or a whole meal, use a text scan.
 8. The numbers are estimates for food logging, not medical advice.
 
 ## Developing without spending credits
@@ -57,6 +57,7 @@ A key that starts with `ns_test_` returns a fixed sample result (grilled chicken
 | Photo scan, Node.js | [`examples/food-recognition-api-node/scan-photo.mjs`](examples/food-recognition-api-node/scan-photo.mjs) |
 | Label scan | [`examples/nutrition-label-ocr-api/read_label.py`](examples/nutrition-label-ocr-api/read_label.py) |
 | Text scan with retries | [`examples/calorie-api-text-to-macros/macros.py`](examples/calorie-api-text-to-macros/macros.py) |
+| Food search and lookup by id | [`examples/food-search-api/search.py`](examples/food-search-api/search.py) |
 | Streaming | [`examples/streaming-food-scan`](examples/streaming-food-scan) |
 | Backend that hides the key | [`examples/meal-photo-calorie-api-web-app/server.mjs`](examples/meal-photo-calorie-api-web-app/server.mjs) |
 | Client libraries | [`packages/python`](packages/python), [`packages/node`](packages/node) |

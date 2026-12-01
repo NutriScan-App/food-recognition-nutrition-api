@@ -1,6 +1,6 @@
 {
   "name": "nutriscan",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Node.js client for the NutriScan food recognition and nutrition API: meal photo, nutrition label or text to calories, macros and NutriScore.",
   "type": "module",
   "exports": {
